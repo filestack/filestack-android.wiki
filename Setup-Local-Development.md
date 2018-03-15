@@ -2,7 +2,7 @@ Follow these steps to get the project running locally; It should take less than
 an hour. After completing these steps you should be able to run the demo app.
 You don't need prior Android experience if you want to get the demo running,
 but not make any contributions. In that case, you may want to look at Google's
-[intro docs][android-first-app]; particularly the section on [running an
+[intro docs][android-first-app], particularly the section on [running an
 app][android-run-app].
 
 - Download and install [Android Studio][android-studio].

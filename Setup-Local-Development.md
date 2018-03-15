@@ -9,7 +9,7 @@ app][android-run-app].
 
 - Clone this repo locally.
 ```
-git clone git@github.com:filestack/filestack-android.git
+git clone https://github.com/filestack/filestack-android.git
 ```
 
 - Create a [Filestack][filestack] account if you don't have one.

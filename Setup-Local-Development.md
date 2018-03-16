@@ -15,9 +15,9 @@ git clone https://github.com/filestack/filestack-android.git
 - Create a [Filestack][filestack] account if you don't have one.
 
 - Fill out the credentials for the demo app in an XML file located at
-`demo/src/res/main/keys.xml`. If your "Filestack App" doesn't have security
-enabled, you can leave the policy and signature empty. You can use the default
-`return_url` value for development.
+`demo/src/main/res/values/keys.xml`. If your "Filestack App" doesn't have
+security enabled, you can leave the policy and signature empty. You can use the
+default `return_url` value for development.
 ```xml
 <resources>
     <string name="api_key">API_KEY</string>

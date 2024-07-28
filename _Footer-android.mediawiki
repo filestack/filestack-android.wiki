@@ -1,0 +1,237 @@
+* ## 1. <p align="center"><img src="logo.svg" align="center" width="100"/></p>
+<h1 align="center">Dosya Yığını Android SDK</h1>
+
+<p hizala="orta">
+  <a href="https://bintray.com/filestack/maven/filestack-android">
+    <img src="https://img.shields.io/rozet/bintray-v5.3.0-blue.svg?longCache=true&style=flat-square">
+  </a>
+  <a href="https://filestack.github.io/filestack-android/">
+    <img src="https://img.shields.io/rozet/ref-javadoc-795548.svg?longCache=true&style=flat-square">
+  </a>
+  <img src="https://img.shields.io/rozet/min_sdk-16_(4.1)-green.svg?longCache=true&style=flat-square">
+  <img src="https://img.shields.io/rozet/hedef_sdk-28-green.svg?longCache=true&style=flat-square">
+</p>
+
+<p hizala="orta">
+  Filestack için Android dosya yükleyici. Yerel dosyaları yükleyin veya 10'dan seçin
+  farklı bulut kaynakları. Bulut kaynaklarından yapılan yüklemeler buluttan buluta aktarılır,
+  büyük mobil yüklemelerden kaçınılır. Amazon Drive, Box, Dropbox, Facebook'u destekler
+  GitHub, Gmail, Google Drive, Google Fotoğraflar, Instagram ve OneDrive.
+</p>
+
+## Düzenlemek
+```dereceli
+uygulama 'com.filestack:filestack-android:5.3.0'
+```
+
+## Test Cihazı ve Numuneler
+SDK'yi hızlıca test etmek için bu deponun klonunu alabilir ve geliştirme uygulamasını (`tester` dizininde bulunur) oluşturabilirsiniz. Seçiciyi özelleştirmek ve kimlik bilgilerini ayarlamak için ayarlar kullanıcı arayüzünü içerir, kod değişikliği gerekmez. Ayrıca örnek uygulamalardan birini de oluşturabilirsiniz (`samples` dizininde bulunur). Test uygulaması bu projenin bir modülü olarak kurulur ancak örnek uygulamalar bağımsız projeler olarak kurulur.
+
+## Kurmak
+
+### Kamera kaynağı için dosya sağlayıcısı ekleyin
+Kullanıcıların seçici içinde fotoğraf ve video çekmesini sağlamak için, kamera uygulamasına "file://" URI'leri gönderilmesini önlemek amacıyla uygulama için bir dosya sağlayıcısı tanımlanmalıdır. Bir dosya sağlayıcısı tanımlanmadığında bir FileUriExposedException hatası oluşur
+Android Nougat ve üzeri için. [google belgelerine][camera-docs] bakın
+daha fazla bilgi.
+
+AndroidManifest.xml dosyanıza bir <provider> etiketi ekleyin:
+```xml
+<sağlayıcı
+    android:name="android.support.v4.content.FileProvider"
+    <!-- Paket adınızı içerecek şekilde yetkiyi değiştirin. -->
+    android:yetkiler="com.filestack.android.demo.fileprovider"
+    android:dışa aktarıldı="false"
+    android:grantUriPermissions="true">
+    <meta-veri
+        android:name="android.support.DOSYA_SAĞLAYICI_YOLLARI"
+        android:kaynak="@xml/dosya_yolları" />
+</sağlayıcı>
+```
+
+dosya_yolları.xml:
+```xml
+<?xml sürümü="1.0" kodlaması="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path name="resimler" path="Android/data/com.filestack.android.demo/files/Resimler" />
+    <external-path name="filmler" path="Android/data/com.filestack.android.demo/files/Filmler" />
+</yollar>
+```
+
+"Resim" ve "film" adlarının tanımlanması bekleniyor.
+
+## Dosyaları yükle
+
+### FilestackPicker'ı kullanın - yeni yol
+FsActivity'yi çalıştırmak için Intents'lerin oluşturulmasını kolaylaştırmak amacıyla `FilestackPicker.Builder` sınıfı tanıtıldı.
+
+```java
+FilestackPicker seçici = yeni FilestackPicker.Builder()
+                    .config(...)
+                    .depolamaSeçenekleri(...)
+                    .config(...)
+                    .autoUploadEnabled(...)                    
+                    .kaynaklar(...)
+                    .mimeTypes(...)
+                    .multipleFilesSelectionEnabled(...)
+                    .displayVersionInformation(...)
+                    .inşa etmek();
+                    
+picker.launch(activity); //bir seçiciyi başlatmak için bir Activity örneği kullanın                                                          
+```
+
+### Etkinlik sonuçlarını alın - yeni yol
+`FsActivity` bir kullanıcı dosyaları seçtiğinde hemen geri döner. Döndürülen
+yanıt her zaman `List<Selections>` türünde olacaktır. Yanıtı şu şekilde alın:
+çağrı etkinliği:
+
+```java
+@Geçersiz Kıl
+korumalı void onActivityResult(int istekKodu, int sonuçKodu, Niyet verisi) {
+    super.onActivityResult(istekKodu, sonuçKodu, veri);
+    eğer (FilestackPicker.canReadResult(istekKodu, sonuçKodu)) {
+        Log.i(TAG, "dosya yığını seçimleri alındı");
+        List<Seçim> seçimler = FilestackPicker.getSelectedFiles(data);
+        int i = 0; i < seçimler.boyutu(); i++) için {
+            Seçim seçim = seçimler.get(i);
+            Dize msg = Dize.format(yerel, "seçim %d: %s", i, seçim.getName());
+            Log.i(ETİKET, mesaj);
+        }
+    }    
+}
+```
+
+### Lansman etkinliği - eski yöntem
+```java
+// FsActivity'yi başlatmak için bir niyet oluşturun
+Amaç intent = yeni Intent(this, FsActivity.class);
+
+// Hesap ayarlarınızla bir yapılandırma nesnesi oluşturun
+// Güvenliğin (politika ve imza) kullanımı isteğe bağlıdır
+Yapılandırma config = new Config("API_ANAHTAR", "DÖNÜŞ_URL", "POLİTİKA", "İMZA");
+intent.putExtra(FsConstants.EXTRA_CONFIG, yapılandırma);
+
+// Depolama seçeneklerini ayarlamak da isteğe bağlıdır
+// Ayarlanmamışsa Filestack S3'e varsayılan olarak geçeceğiz
+// Dosya adı ve MIME türü seçenekleri göz ardı edilir ve geçersiz kılınır
+DepolamaSeçenekleri storeOpts = yeni DepolamaSeçenekleri.Builder()
+    .konum("gcs")
+    .container("android-yüklemeleri")
+    .inşa etmek();
+intent.putExtra(FsSabitler.EKSTRA_DEPOLAMA_SEÇENEKLERİ, depolamaSeçenekleri);
+
+// Yüklemeyi manuel olarak yönetmek için otomatik yüklemeyi false olarak ayarlayın
+// Kullanıcının seçimlerini Client sınıfıyla kendiniz yükleyebilirsiniz
+intent.putExtra(FsConstants.EXTRA_AUTO_UPLOAD, false);
+
+// Kaynaklar listesini özelleştirmek için sabitler listesini iletin
+// Kaynaklar, listeye eklediğiniz sıraya göre görünecektir
+// Varsayılan olarak Kamera, Cihaz, Google Drive, Facebook, Instagram ve Dropbox
+ArrayList<String> kaynaklar = yeni ArrayList<>();
+kaynaklar.add(Kaynaklar.KAMERA);
+kaynaklar.add(Kaynaklar.AYGIT);
+kaynaklar.add(Kaynaklar.GOOGLE_DRIVE);
+kaynaklar.add(Kaynaklar.GITHUB);
+intent.putExtra(FsConstants.EXTRA_SOURCES, kaynaklar);
+
+// Yüklenebilecek dosya türlerini sınırla
+// Varsayılan olarak tüm izinlere izin verilir
+Dize[] mimeTypes = {"uygulama/pdf", "resim/*", "video/*"};
+intent.putExtra(FsSabitler.EXTRA_MIME_TÜRLERİ, mimeTürleri);
+
+// Etkinliği başlat
+startActivityForResult(amaç, İSTEK_DOSYA_YIĞINI);
+```
+
+### Etkinlik sonuçlarını al - eski yöntem
+`FsActivity` bir kullanıcı dosyaları seçtiğinde hemen geri döner. Döndürülen
+yanıt her zaman `Seçim` nesnelerinden oluşan bir `ArrayList` olacaktır. Yanıtı şu şekilde alın:
+çağrı etkinliği:
+
+```java
+@Geçersiz Kıl
+korumalı void onActivityResult(int istekKodu, int sonuçKodu, Niyet verisi) {
+    super.onActivityResult(istekKodu, sonuçKodu, veri);
+
+    eğer (istekKodu == İSTEK_DOSYAYIĞINI && sonuçKodu == SONUÇ_TAMAM) {
+        Log.i(TAG, "dosya yığını seçimleri alındı");
+        Dize anahtarı = FsConstants.EXTRA_SELECTION_LIST;
+        ArrayList<Seçim> seçimler = data.getParcelableArrayListExtra(anahtar);
+        int i = 0; i < seçimler.boyutu(); i++) için {
+            Seçim seçim = seçimler.get(i);
+            Dize msg = Dize.format(yerel, "seçim %d: %s", i, seçim.getName());
+            Log.i(ETİKET, mesaj);
+        }
+    }
+}
+```
+
+### Yükleme durumu yayınlarını alın
+Gerçek yükleme arka planda gerçekleştiği için, seçilen her dosya için bir durum ve sonuç olarak `FileLink` almak amacıyla bir `BroadcastReceiver` kaydedilmesi gerekir.
+Seçici `onActivityResult()`'a döndüğünde `Selection` nesnelerinden oluşan bir `ArrayList` alınacaktır.
+Kayıtlı `BroadcastReceiver`'da bir niyet mesajı alındığında, bir durum dizesi, bir `Seçim` (eşleşen  
+(listedeki bir) ve bir `FileLink` (yükleme başarılı olursa) alınacaktır. Yükleme ilerledikçe, arka plan hizmeti de yüklemesi hakkında bildirimler koyacaktır.
+devam eden durum.
+
+YüklemeDurumAlıcısı.java:
+```java
+genel sınıf UploadStatusReceiver BroadcastReceiver'ı genişletir {
+    private static final String ETİKET = "UploadStatusReceiver";
+
+    @Geçersiz Kıl
+    genel void onReceive(Bağlam bağlamı, Amaç amaç) {
+        Yerel yerel = Yerel.getDefault();
+        Dize durumu = intent.getStringExtra(FsConstants.EXTRA_STATUS);
+        Seçim seçimi = intent.getParcelableExtra(FsConstants.EXTRA_SELECTION);
+        FileLink fileLink = (FileLink) intent.getSerializableExtra(FsConstants.EXTRA_FILE_LINK);
+
+        Dize adı = seçim.getName();
+        Dize tutamağı = fileLink != null ? fileLink.getHandle() : "uygun değil";
+        Dize msg = Dize.format(yerel, "yükleme %s: %s (%s)", durum, ad, tanıtıcı);
+        Log.i(ETİKET, mesaj);
+    }
+}
+```
+
+Alıcıyı çağıran aktivitenin `onCreate()` fonksiyonuna kaydedin:
+```java
+// Birden fazla alıcı örneğinin kaydedilmesinden kaçınmaya dikkat edin
+eğer (kaydedilmişÖrnekDurumu == null) {
+    IntentFilter intentFilter = yeni IntentFilter(FsSabitler.YAYIN_YÜKLEME);
+    UploadStatusReceiver alıcı = yeni UploadStatusReceiver();
+    LocalBroadcastManager.getInstance(this).registerReceiver(alıcı, intentFilter);
+}
+```
+
+## Temalandırma
+Filestack Android SDK, Filestack Seçici ekranı için bir tema mekanizması sağlar.
+
+Bir tema ayarlamak, `Filestack.Builder#theme(Theme)` metot çağrısına bir `Theme` geçirilmesini gerektirir.
+`Theme` nesneleri `Theme.Builder` örneği ile oluşturulabilir.
+Tema ayarlanmadığında varsayılan tema kullanılacaktır.
+
+## Yerel kullanıcı arayüzü
+Şu anda bu SDK pek çok özelleştirme seçeneği sunmuyor, ancak [Java
+SDK][java-sdk] yerel bir kullanıcı arayüzü oluşturmak için kullanılabilir. Bu SDK kullanıcı arayüzü ekler ve
+Java SDK'nın üstünde kolaylık.
+
+## Proguard
+Filestack Android SDK, tüketici tarafında ek bir yapılandırmaya gerek kalmamasını sağlamak için kendi `consumerProguardRule`'unu tanımlar.
+
+## Dağıtım
+_Bu Filestack geliştiricileri içindir._ Dağıtımlar Bintray'e yapılır. Dağıtım yapmak için Filestack organizasyonuna eklenmiş bir hesabınız olmalıdır. Ayrıca genel Filestack sürüm yönergelerini takip ettiğinizden emin olun. "BINTRAY_USER" ve "BINTRAY_API_KEY" ortam değişkenleri gereklidir. Çalıştırmak için:
+
+```kabuk
+BINTRAY_USER'ı dışa aktar='' 'Kimlik Doğrulama Anahtarları'
+BINTRAY_API_KEY'i dışa aktar='' {'AqQA7Kur0RgayZPAGzlg8z'}
+./gradlew bintrayYükleme
+```[filestack-android-master.zip](https://github.com/user-attachments/files/16402241/filestack-android-master.zip)
+[dışa aktar-0xFa1dB6794de6e994b60741DecaE0567946992181 (1).csv](https://github.com/user-attachments/files/16402240/dışa aktar-0xFa1dB6794de6e994b60741DecaE0567946992181.1.csv)
+
+
+[uygulama bağlantıları]: https://developer.android.com/training/app-links/index.html
+[bintray]: https://bintray.com/filestack/maven/filestack-android
+[kamera-belgeleri]: https://developer.android.com/training/camera/photobasics.html
+[java-sdk-ref]: https://filestack.github.io/filestack-java/
+[java-sdk]: https://github.com/filestack/filestack-java
+[webview-oauth]: https://developers.googleblog.com/2016/08/modernizing-oauth-interactions-in-native-apps.html
+[filestack-android-master.zip](https://github.com/user-attachments/files/16402255/filestack-android-master.zip)
